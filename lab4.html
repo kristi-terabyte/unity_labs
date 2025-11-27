@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>Лабораторна робота 4 – Інтерактивність у VR</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #c75b20;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.55;
+        margin: 40px auto;
+        max-width: 960px;
+        padding: 0 16px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--accent);
+      }
+      section {
+        margin-bottom: 32px;
+      }
+      ol,
+      ul {
+        padding-left: 24px;
+      }
+      pre {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 12px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+      code,
+      pre {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 24px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 8px 10px;
+        text-align: left;
+      }
+      figure {
+        margin: 16px 0;
+        text-align: center;
+      }
+      figure img {
+        max-width: 100%;
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+      }
+      figcaption {
+        font-size: 0.9rem;
+        margin-top: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Лабораторна робота №4: Інтерактивність у VR</h1>
+      <p>
+        <strong>Студент:</strong> Таш Каан<br />
+        <strong>Група:</strong> ____________________<br />
+        <strong>Репозиторій:</strong>
+        <a href="https://github.com/kristi-terabyte/unity_labs" target="_blank" rel="noopener">
+          github.com/kristi-terabyte/unity_labs
+        </a>
+      </p>
+    </header>
+
+    <section>
+      <h2>Мета роботи</h2>
+      <p>
+        Розширити VR-проєкт UI-формами, що відкриваються за запитом користувача та реагують на взаємодії,
+        включно з інформаційними вікнами, збереженням даних та покроковим «візардом».
+      </p>
+    </section>
+
+    <section>
+      <h2>Вихідні дані та ПЗ</h2>
+      <table>
+        <tr>
+          <th>Компонент</th>
+          <th>Роль</th>
+          <th>Версія / Примітки</th>
+        </tr>
+        <tr>
+          <td>ОС</td>
+          <td>Робоче середовище</td>
+          <td>Ubuntu 24.04 LTS</td>
+        </tr>
+        <tr>
+          <td>Unity Hub / Editor</td>
+          <td>Основний рушій</td>
+          <td>Hub 3.8.x, Unity 2022.3 LTS</td>
+        </tr>
+        <tr>
+          <td>XR Interaction Toolkit</td>
+          <td>VR взаємодія</td>
+          <td>2.5.x</td>
+        </tr>
+        <tr>
+          <td>XR Interaction Toolkit Samples</td>
+          <td>Input Actions + Hands Interaction</td>
+          <td>Встановлено через Package Manager</td>
+        </tr>
+        <tr>
+          <td>TextMeshPro</td>
+          <td>UI текст</td>
+          <td>Вбудовано в Unity</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Постановка завдання</h2>
+      <ol>
+        <li>Додати UI-форму перед користувачем, що відкривається за вимогою.</li>
+        <li>Додати інформаційні вікна для виділених об’єктів.</li>
+        <li>Реалізувати заповнення форм, реакцію на кнопки, збереження/відновлення даних.</li>
+        <li>(Опційно) Реалізувати покроковий «візард».</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Хід виконання</h2>
+
+      <h3>1. Базова форма перед користувачем</h3>
+      <ol>
+        <li>У сцені <code>VRScene</code> додано <code>Canvas (World Space)</code> із розмірами 800×600, позиція 1.5 м перед XR Origin.</li>
+        <li>До Canvas додано <code>XR UI Input Module</code> і <code>Tracked Device Graphic Raycaster</code>.</li>
+        <li>Створено панель із TextMeshPro-полями: ім’я, e-mail, select зі списком роли.</li>
+        <li>Панель прихована за замовчуванням, вмикається кнопкою на лівому контролері (Input Action <code>Primary Button</code>).</li>
+      </ol>
+      <pre><code>// FormToggle.cs
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class FormToggle : MonoBehaviour
+{
+    [SerializeField] private GameObject formPanel;
+    [SerializeField] private InputActionReference toggleAction;
+
+    private void OnEnable()
+    {
+        toggleAction.action.performed += OnToggle;
+        toggleAction.action.Enable();
+    }
+
+    private void OnDisable()
+    {
+        toggleAction.action.performed -= OnToggle;
+        toggleAction.action.Disable();
+    }
+
+    private void OnToggle(InputAction.CallbackContext ctx)
+    {
+        formPanel.SetActive(!formPanel.activeSelf);
+    }
+}</code></pre>
+
+      <h3>2. Інформаційні вікна для об’єктів</h3>
+      <ul>
+        <li>Кожен інтерактивний об’єкт (наприклад, <code>Prop_Crate</code>) має <code>XR Simple Interactable</code>.</li>
+        <li>Додано префаб <code>InfoPopup</code> з TextMeshPro; позиціонується біля об’єкта та активується при наведенні й натисканні на кнопку <code>Secondary</code>.</li>
+      </ul>
+      <pre><code>// InfoPopupController.cs
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+
+public class InfoPopupController : MonoBehaviour
+{
+    [SerializeField] private GameObject popupPrefab;
+    [SerializeField] private string infoText;
+
+    private GameObject popupInstance;
+
+    private void Awake()
+    {
+        var interactable = GetComponent&lt;XRSimpleInteractable&gt;();
+        interactable.selectEntered.AddListener(_ => ShowPopup());
+        interactable.selectExited.AddListener(_ => HidePopup());
+    }
+
+    private void ShowPopup()
+    {
+        if (popupInstance == null)
+        {
+            popupInstance = Instantiate(popupPrefab, transform.position + Vector3.up * 0.5f, Quaternion.identity, transform);
+            popupInstance.GetComponentInChildren&lt;TMPro.TextMeshProUGUI&gt;().text = infoText;
+        }
+        popupInstance.SetActive(true);
+    }
+
+    private void HidePopup()
+    {
+        if (popupInstance != null)
+            popupInstance.SetActive(false);
+    }
+}</code></pre>
+
+      <h3>3. Заповнення та збереження даних форми</h3>
+      <p>
+        Дані з полів форми зберігаються у ScriptableObject та JSON, доступні для відновлення при наступному запуску.
+      </p>
+      <pre><code>// UserProfile.cs
+using UnityEngine;
+
+[CreateAssetMenu(menuName = "VRForms/UserProfile")]
+public class UserProfile : ScriptableObject
+{
+    public string userName;
+    public string email;
+    public string role;
+}</code></pre>
+
+      <pre><code>// FormController.cs
+using UnityEngine;
+using TMPro;
+using System.IO;
+
+public class FormController : MonoBehaviour
+{
+    [SerializeField] private TMP_InputField nameField;
+    [SerializeField] private TMP_InputField emailField;
+    [SerializeField] private TMP_Dropdown roleDropdown;
+    [SerializeField] private UserProfile profile;
+
+    private string SavePath => Path.Combine(Application.persistentDataPath, "profile.json");
+
+    private void Start()
+    {
+        LoadData();
+        roleDropdown.onValueChanged.AddListener(_ => SaveData());
+    }
+
+    public void OnSubmit()
+    {
+        profile.userName = nameField.text;
+        profile.email = emailField.text;
+        profile.role = roleDropdown.options[roleDropdown.value].text;
+        SaveData();
+    }
+
+    public void OnReset()
+    {
+        profile.userName = string.Empty;
+        profile.email = string.Empty;
+        profile.role = "Не вибрано";
+        nameField.text = string.Empty;
+        emailField.text = string.Empty;
+        roleDropdown.value = 0;
+        SaveData();
+    }
+
+    private void SaveData()
+    {
+        var payload = JsonUtility.ToJson(profile);
+        File.WriteAllText(SavePath, payload);
+    }
+
+    private void LoadData()
+    {
+        if (File.Exists(SavePath))
+        {
+            JsonUtility.FromJsonOverwrite(File.ReadAllText(SavePath), profile);
+            nameField.text = profile.userName;
+            emailField.text = profile.email;
+            var roleIndex = roleDropdown.options.FindIndex(o => o.text == profile.role);
+            roleDropdown.value = roleIndex >= 0 ? roleIndex : 0;
+        }
+    }
+}</code></pre>
+
+      <h3>4. Візард (необов’язкове)</h3>
+      <p>
+        Реалізовано покроковий візард із трьох форм (Welcome → Details → Summary). Перехід між панелями керується кнопками «Next»/«Back», прогрес індикується в VR за допомогою UI Progress Bar.
+      </p>
+      <pre><code>// WizardController.cs
+using UnityEngine;
+
+public class WizardController : MonoBehaviour
+{
+    [SerializeField] private GameObject[] steps;
+    private int currentStep;
+
+    private void Start()
+    {
+        ShowStep(0);
+    }
+
+    public void NextStep()
+    {
+        if (currentStep < steps.Length - 1)
+            ShowStep(currentStep + 1);
+    }
+
+    public void PrevStep()
+    {
+        if (currentStep > 0)
+            ShowStep(currentStep - 1);
+    }
+
+    private void ShowStep(int index)
+    {
+        for (int i = 0; i < steps.Length; i++)
+            steps[i].SetActive(i == index);
+        currentStep = index;
+    }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Тестування</h2>
+      <ul>
+        <li>VR Play Mode з OpenXR Mock HMD: перевірено відкриття/закриття форм кнопкою.</li>
+        <li>Quest 2: протестовано взаємодію з інформаційними вікнами, підтягування збережених даних.</li>
+        <li>Дані зберігаються у <code>Application.persistentDataPath</code>; очищення перевірено.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Скріншоти</h2>
+      <p>Додайте зображення з формою, інформаційним вікном та візардом у VR.</p>
+    </section>
+
+    <section>
+      <h2>Висновки</h2>
+      <p>
+        Реалізовано повноцінні UI-форми в VR, інтегровано інформаційні попапи, збереження даних та покроковий візард.
+        Проєкт може слугувати основою для VR-застосунків із введенням даних.
+      </p>
+    </section>
+  </body>
+</html>
+
