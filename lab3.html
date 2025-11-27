@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>Лабораторна робота 3 – VR сцена</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #1e6ad4;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.55;
+        margin: 40px auto;
+        max-width: 960px;
+        padding: 0 16px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--accent);
+      }
+      section {
+        margin-bottom: 32px;
+      }
+      ol,
+      ul {
+        padding-left: 24px;
+      }
+      pre {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 12px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+      code,
+      pre {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 24px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 8px 10px;
+        text-align: left;
+      }
+      figure {
+        margin: 16px 0;
+        text-align: center;
+      }
+      figure img {
+        max-width: 100%;
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+      }
+      figcaption {
+        font-size: 0.9rem;
+        margin-top: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Лабораторна робота №3: Побудова VR-сцени в Unity</h1>
+      <p>
+        <strong>Студент:</strong> Таш Каан<br />
+        <strong>Група:</strong> ____________________<br />
+        <strong>Репозиторій:</strong>
+        <a href="https://github.com/kristi-terabyte/unity_labs" target="_blank" rel="noopener">
+          github.com/kristi-terabyte/unity_labs
+        </a>
+      </p>
+    </header>
+
+    <section>
+      <h2>Мета роботи</h2>
+      <p>
+        Створити VR-сцену на основі попередніх лабораторних, налаштувати XR Interaction Toolkit,
+        забезпечити телепортацію, огляд та маніпуляції з об’єктами (взяти/кинути).
+      </p>
+    </section>
+
+    <section>
+      <h2>Вихідні дані та ПЗ</h2>
+      <table>
+        <tr>
+          <th>Компонент</th>
+          <th>Роль</th>
+          <th>Версія / Примітки</th>
+        </tr>
+        <tr>
+          <td>ОС</td>
+          <td>Робоче середовище</td>
+          <td>Ubuntu 24.04 LTS</td>
+        </tr>
+        <tr>
+          <td>Unity Hub / Editor</td>
+          <td>Основний рушій</td>
+          <td>Hub 3.8.x, Unity 2022.3 LTS</td>
+        </tr>
+        <tr>
+          <td>XR Interaction Toolkit</td>
+          <td>VR взаємодія</td>
+          <td>2.5.x (через Package Manager)</td>
+        </tr>
+        <tr>
+          <td>XR Plug-in Management</td>
+          <td>Плагіни OpenXR / Oculus</td>
+          <td>OpenXR 1.8, Oculus Integration</td>
+        </tr>
+        <tr>
+          <td>Пристрій</td>
+          <td>Тестування</td>
+          <td>Meta Quest 2 (Air Link) / OpenXR Mock HMD</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Постановка завдання</h2>
+      <ol>
+        <li>Додати нову сцену в існуючий Unity-проєкт.</li>
+        <li>Підключити пакети XR Interaction Toolkit та XR Plug-in Management.</li>
+        <li>Реалізувати переміщення й огляд у VR (continuous move + snap turn).</li>
+        <li>Додати телепортацію через XR Teleportation Area/Anchor.</li>
+        <li>Реалізувати хват об’єктів та кидок (XR Grab Interactable).</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Хід виконання</h2>
+
+      <h3>1. Створення сцени</h3>
+      <ol>
+        <li>Дубльовано сцену <code>MainScene</code> → <code>VRScene</code> через <em>Save As</em>.</li>
+        <li>Очистив UI, залишив лише геометрію та освітлення; додав просторіші платформи.</li>
+        <li>Додав навігаційні зони для телепортації (площадки різної висоти).</li>
+      </ol>
+
+      <h3>2. Підключення XR Interaction Toolkit</h3>
+      <ul>
+        <li><code>Window → Package Manager → Unity Registry</code> → встановлено XR Interaction Toolkit.</li>
+        <li>Увімкнено <code>Edit → Project Settings → XR Plug-in Management</code>, обрано OpenXR.</li>
+        <li>Додано <code>XR Interaction Manager</code>, <code>XR Origin (VR)</code> префаб.</li>
+      </ul>
+
+      <h3>3. Рух та огляд</h3>
+      <p>
+        Використано вкладені компоненти <code>Action Based Continuous Move Provider</code> та
+        <code>Action Based Snap Turn Provider</code> із вхідними діями з Input Action Asset.
+      </p>
+      <pre><code>// ContinuousMoveSetup.cs
+using UnityEngine;
+using Unity.XR.CoreUtils;
+using UnityEngine.InputSystem;
+
+public class ContinuousMoveSetup : MonoBehaviour
+{
+    [SerializeField] private ActionBasedContinuousMoveProvider moveProvider;
+    [SerializeField] private InputActionAsset inputActions;
+
+    private void Awake()
+    {
+        var locomotionMap = inputActions.FindActionMap("XRI LeftHand Locomotion");
+        moveProvider.leftHandMoveAction.action = locomotionMap.FindAction("Move");
+        moveProvider.rightHandMoveAction.action = locomotionMap.FindAction("Move");
+    }
+}</code></pre>
+
+      <h3>4. Телепортація</h3>
+      <ul>
+        <li>Додано компонент <code>Teleportation Provider</code> до XR Origin.</li>
+        <li>На платформах розміщено <code>XR Teleportation Area</code> з матеріалами для індикації.</li>
+        <li>На правий контролер повісили <code>XR Ray Interactor</code> + <code>Teleportation Interactor</code>.</li>
+      </ul>
+
+      <h3>5. Взаємодія з об’єктами</h3>
+      <p>
+        Об’єкти (куби / інструменти) мають <code>Rigidbody</code> + <code>XR Grab Interactable</code>.
+        Додано власний скрипт, що посилює силу кидка.
+      </p>
+      <pre><code>// ThrowEnhancer.cs
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+
+[RequireComponent(typeof(XRGrabInteractable))]
+public class ThrowEnhancer : MonoBehaviour
+{
+    [SerializeField] private float throwMultiplier = 1.5f;
+    private XRGrabInteractable grab;
+
+    private void Awake()
+    {
+        grab = GetComponent&lt;XRGrabInteractable&gt;();
+        grab.throwOnDetach = true;
+        grab.throwSmoothingDuration = 0.25f;
+    }
+
+    private void OnEnable()
+    {
+        grab.selectExited.AddListener(OnRelease);
+    }
+
+    private void OnDisable()
+    {
+        grab.selectExited.RemoveListener(OnRelease);
+    }
+
+    private void OnRelease(SelectExitEventArgs args)
+    {
+        Rigidbody rb = grab.attachTransform.GetComponentInParent&lt;Rigidbody&gt;();
+        if (rb != null)
+        {
+            rb.velocity *= throwMultiplier;
+        }
+    }
+}</code></pre>
+
+      <h3>6. Тестування</h3>
+      <ul>
+        <li>OpenXR Mock HMD — тест неперервного руху, огляду, телепортації.</li>
+        <li>Meta Quest 2 через Air Link — перевірка латентності та фізики кидка.</li>
+        <li>Перевірено зіткнення об’єктів, повернення на початкову позицію після падіння.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Скріншоти</h2>
+      <p>Додайте зображення XR Origin, телепортації, взаємодії з об’єктами.</p>
+    </section>
+
+    <section>
+      <h2>Висновки</h2>
+      <p>
+        Реалізовано VR-сцену з телепортацією, неперервним рухом та маніпуляціями об’єктами.
+        Набуто навичок роботи з XR Interaction Toolkit та OpenXR у Unity.
+      </p>
+    </section>
+  </body>
+</html>
+
