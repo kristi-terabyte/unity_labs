@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>Лабораторна робота 5 – Взаємодія з сервером</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #188a42;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.55;
+        margin: 40px auto;
+        max-width: 960px;
+        padding: 0 16px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--accent);
+      }
+      section {
+        margin-bottom: 32px;
+      }
+      ol,
+      ul {
+        padding-left: 24px;
+      }
+      pre {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 12px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+      code,
+      pre {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 24px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 8px 10px;
+        text-align: left;
+      }
+      figure {
+        margin: 16px 0;
+        text-align: center;
+      }
+      figure img {
+        max-width: 100%;
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+      }
+      figcaption {
+        font-size: 0.9rem;
+        margin-top: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Лабораторна робота №5: Взаємодія з серверами у Unity</h1>
+      <p>
+        <strong>Студент:</strong> Таш Каан<br />
+        <strong>Група:</strong> ____________________<br />
+        <strong>Репозиторій:</strong>
+        <a href="https://github.com/kristi-terabyte/unity_labs" target="_blank" rel="noopener">
+          github.com/kristi-terabyte/unity_labs
+        </a>
+      </p>
+    </header>
+
+    <section>
+      <h2>Мета роботи</h2>
+      <p>
+        Навчитися отримувати та відображати дані з зовнішніх API у Unity-проєкті, інтегруючи їх із VR/AR UI.
+      </p>
+    </section>
+
+    <section>
+      <h2>Вихідні дані та ПЗ</h2>
+      <table>
+        <tr>
+          <th>Компонент</th>
+          <th>Роль</th>
+          <th>Версія / Примітки</th>
+        </tr>
+        <tr>
+          <td>ОС</td>
+          <td>Робоче середовище</td>
+          <td>Ubuntu 24.04 LTS</td>
+        </tr>
+        <tr>
+          <td>Unity Editor</td>
+          <td>Реалізація сцени</td>
+          <td>2022.3 LTS</td>
+        </tr>
+        <tr>
+          <td>API</td>
+          <td>Зовнішнє джерело даних</td>
+          <td>https://api.open-meteo.com/v1/forecast (погода)</td>
+        </tr>
+        <tr>
+          <td>Backend (опц.)</td>
+          <td>Власний сервер</td>
+          <td>Node.js Express, порт 5000</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Постановка завдання</h2>
+      <ol>
+        <li>Створити UI-форму (World Space) для відображення даних сервера.</li>
+        <li>Реалізувати отримання даних з API (REST, JSON).</li>
+        <li>Оновлювати UI при успішній відповіді та сигналізувати про помилки.</li>
+        <li>Кешувати останні дані та відновлювати їх при перезапуску.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Хід виконання</h2>
+
+      <h3>1. UI-форма</h3>
+      <ul>
+        <li>Canvas World Space 1000×600, розташований перед XR Origin.</li>
+        <li>TextMeshPro поля: місто, температура, опис, час оновлення.</li>
+        <li>Кнопка «Оновити» (зв’язана з Input Action на контролері).</li>
+      </ul>
+
+      <h3>2. Отримання даних</h3>
+      <pre><code>// WeatherService.cs
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+
+[Serializable]
+public class WeatherResponse
+{
+    public Hourly hourly;
+
+    [Serializable]
+    public class Hourly
+    {
+        public string[] time;
+        public float[] temperature_2m;
+    }
+}
+
+public class WeatherService : MonoBehaviour
+{
+    private const string Api = "https://api.open-meteo.com/v1/forecast?latitude=50.45&longitude=30.52&hourly=temperature_2m";
+
+    public IEnumerator FetchWeather(Action&lt;WeatherResponse&gt; onSuccess, Action&lt;string&gt; onError)
+    {
+        using var request = UnityWebRequest.Get(Api);
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            onError?.Invoke(request.error);
+            yield break;
+        }
+
+        var data = JsonUtility.FromJson<WeatherResponse>(request.downloadHandler.text);
+        onSuccess?.Invoke(data);
+    }
+}</code></pre>
+
+      <h3>3. Відображення та кешування</h3>
+      <pre><code>// WeatherUIController.cs
+using System.Collections;
+using TMPro;
+using UnityEngine;
+
+public class WeatherUIController : MonoBehaviour
+{
+    [SerializeField] private WeatherService service;
+    [SerializeField] private TMP_Text cityLabel;
+    [SerializeField] private TMP_Text tempLabel;
+    [SerializeField] private TMP_Text statusLabel;
+    [SerializeField] private TMP_Text timeLabel;
+
+    private const string CacheKey = "weather_cache";
+
+    private void Start()
+    {
+        if (PlayerPrefs.HasKey(CacheKey))
+        {
+            var cached = PlayerPrefs.GetString(CacheKey);
+            var data = JsonUtility.FromJson<WeatherResponse>(cached);
+            RenderData(data);
+        }
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        StartCoroutine(service.FetchWeather(data =>
+        {
+            PlayerPrefs.SetString(CacheKey, JsonUtility.ToJson(data));
+            RenderData(data);
+        }, error =>
+        {
+            statusLabel.text = $"Помилка: {error}";
+        }));
+    }
+
+    private void RenderData(WeatherResponse data)
+    {
+        cityLabel.text = "Київ";
+        tempLabel.text = $"{data.hourly.temperature_2m[0]:0.#} °C";
+        statusLabel.text = "Дані отримано";
+        timeLabel.text = data.hourly.time[0];
+    }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Тестування</h2>
+      <ul>
+        <li>Play Mode: натискання кнопки «Оновити» оновлює дані та кеш.</li>
+        <li>Емуляція недоступного інтернету → показ помилки.</li>
+        <li>Quest 2: UI читається та реагує на контролери.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Скріншоти</h2>
+      <p>Додайте зображення UI та логів у консолі.</p>
+    </section>
+
+    <section>
+      <h2>Висновки</h2>
+      <p>
+        Unity-проєкт тепер взаємодіє з зовнішнім API, відображає дані на VR Canvas і кешує результати.
+      </p>
+    </section>
+  </body>
+</html>
+
