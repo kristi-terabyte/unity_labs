@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>Лабораторна робота 1 – Unity</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #2a4d8f;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.55;
+        margin: 40px auto;
+        max-width: 900px;
+        padding: 0 16px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--accent);
+      }
+      ol {
+        padding-left: 22px;
+      }
+      code {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+        background: rgba(0, 0, 0, 0.04);
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      pre {
+        overflow-x: auto;
+        background: rgba(0, 0, 0, 0.06);
+        padding: 12px 14px;
+        border-radius: 8px;
+      }
+      section {
+        margin-bottom: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Лабораторна робота №1: Знайомство з Unity</h1>
+      <p>
+        <strong>Студент:</strong> ____________________<br />
+        <strong>Група:</strong> ____________________<br />
+        <strong>Репозиторій:</strong>
+        <a href="https://github.com/kristi-terabyte/unity_labs" target="_blank" rel="noopener">
+          github.com/kristi-terabyte/unity_labs
+        </a>
+      </p>
+    </header>
+
+    <section>
+      <h2>Вихідні дані та ПЗ</h2>
+      <table border="1" cellspacing="0" cellpadding="8">
+        <tr>
+          <th>Компонент</th>
+          <th>Ціль</th>
+          <th>Версія / Примітки</th>
+        </tr>
+        <tr>
+          <td>ОС</td>
+          <td>Платформа для запуску Unity</td>
+          <td>Windows 10/11 x64</td>
+        </tr>
+        <tr>
+          <td>Unity Hub</td>
+          <td>Менеджер редакторів та проєктів</td>
+          <td>3.8.x</td>
+        </tr>
+        <tr>
+          <td>Unity Editor</td>
+          <td>Створення сцени та скриптів</td>
+          <td>2022.3 LTS (моніторинг оновлень)</td>
+        </tr>
+        <tr>
+          <td>IDE</td>
+          <td>Редагування C# скриптів</td>
+          <td>VS Code + C# Dev Kit або VS 2022</td>
+        </tr>
+        <tr>
+          <td>Git (опц.)</td>
+          <td>Контроль версій</td>
+          <td>2.46+</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Мета роботи</h2>
+      <p>
+        Ознайомитися з Unity та створити базову 3D-сцену з анімацією, освітленням
+        і керуванням об’єктом з клавіатури.
+      </p>
+    </section>
+
+    <section>
+      <h2>Постановка завдання</h2>
+      <ol>
+        <li>Установка Unity Hub та Unity.</li>
+        <li>Створення проекту.</li>
+        <li>Створити просту сцену з 3D-об’єктами та світлом.</li>
+        <li>Налаштувати Unity та MS Visual Studio Code або Visual Studio 2022.</li>
+        <li>Написати скрипти для анімації об’єкта.</li>
+        <li>Реалізувати керування об’єктом з клавіатури.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Хід виконання</h2>
+
+      <h3>1. Установка Unity</h3>
+      <ol>
+        <li>
+          На сайті <a href="https://unity.com/download">unity.com/download</a> обрано
+          Unity Hub для Windows та завантажено інсталятор.
+        </li>
+        <li>
+          Під час інсталяції дозволено запуск Hub після завершення, авторизовано обліковий запис Unity ID.
+        </li>
+        <li>
+          На вкладці <strong>Installs</strong> обрано кнопку <em>Add</em> та додано редактор
+          Unity 2022.3 LTS. Додатково позначено модулі <em>Windows Build Support (IL2CPP)</em>
+          та <em>Microsoft Visual Studio Editor</em>.
+        </li>
+        <li>
+          Після інсталяції перевірено наявність потрібної версії у списку та здійснено
+          тестовий запуск редактора для валідації ліцензії.
+        </li>
+      </ol>
+      <p>
+        <em>Примітка:</em> У разі нестачі дискового простору можна розмістити редактор на іншому диску,
+        вказавши кастомний шлях у налаштуваннях Hub.
+      </p>
+
+      <h3>2. Створення проекту</h3>
+      <ol>
+        <li>На вкладці <strong>Projects</strong> натиснуто <em>New Project</em>.</li>
+        <li>
+          Вибрано шаблон <strong>3D (URP optional)</strong>, назву <code>Lab1Scene</code> та шлях
+          зберігання <code>D:\Unity\Labs\Lab1</code>.
+        </li>
+        <li>
+          Після створення відкрито сцену <code>SampleScene</code> й одразу збережено під назвою
+          <code>MainScene</code> у каталозі <code>Assets/Scenes</code>.
+        </li>
+        <li>
+          У <code>Project Settings → Time</code> перевірено значення
+          <code>Fixed Timestep = 0.02</code>, щоб уникнути артефактів під час анімації.
+        </li>
+      </ol>
+
+      <h3>3. Створення простої сцени</h3>
+      <p>Конструкція сцени складається з трьох блоків: геометрія, матеріали, світло.</p>
+      <h4>3.1 Геометрія</h4>
+      <ul>
+        <li><code>Plane</code> (10 × 10 м) — поверхня землі; матеріал <em>GroundMat</em>.</li>
+        <li><code>Cube</code> (1 × 1 × 1 м) — обертовий об’єкт, винесений на координати (0, 0.5, 0).</li>
+        <li><code>Capsule</code> — керований гравцем об’єкт, розташований на (−3, 1, 0).</li>
+        <li><code>Sphere</code> — декоративний маркер освітлення (опціонально, матеріал <em>Emissive</em>).</li>
+      </ul>
+      <h4>3.2 Матеріали</h4>
+      <p>
+        У каталозі <code>Assets/Materials</code> створено три матеріали:
+      </p>
+      <ul>
+        <li><strong>GroundMat</strong> — колір #4b8f3a, для Plane.</li>
+        <li><strong>CubeMat</strong> — колір #d98b4e, для куба, гладкість 0.6.</li>
+        <li><strong>PlayerMat</strong> — колір #3a6fd9, застосовано до Capsule.</li>
+      </ul>
+      <h4>3.3 Освітлення</h4>
+      <ul>
+        <li><code>Directional Light</code>: інтенсивність 1.2, кут (50, 30, 0).</li>
+        <li><code>Point Light</code>: позиція (2, 3, 2), радіус 10 м, теплий відтінок.</li>
+        <li><code>Environment Lighting</code>: skybox за замовчуванням, але активовано <em>Baked Global Illumination</em>.</li>
+      </ul>
+      <p>
+        Для візуалізації структури сцени збережено скріншоти (перетягнути у каталог
+        <code>Assets/Screenshots</code>): <em>install.png</em>, <em>scene_view.png</em>,
+        <em>play_mode.gif</em>. У звіті можна вставити посилання
+        <code>&lt;img src="media/scene_view.png" alt="Сцена в Unity" /&gt;</code>.
+      </p>
+
+      <h3>4. Налаштування IDE</h3>
+      <p>
+        Після встановлення IDE виконано інтеграцію з Unity:
+      </p>
+      <ol>
+        <li>
+          <code>Edit → Preferences → External Tools</code>: вибрано VS Code, увімкнено
+          <em>Generate all .csproj files</em> для коректної підказки типів.
+        </li>
+        <li>
+          У VS Code додано розширення <em>C# Dev Kit</em>, <em>Unity Tools</em>, <em>Debugger for Unity</em>.
+        </li>
+        <li>
+          Перевірено автозапуск IDE через відкриття будь-якого скрипта з Unity (контекстне меню <em>Edit Script</em>).
+        </li>
+        <li>
+          Для VS 2022 встановлено робоче навантаження <em>Game development with Unity</em> та модуль
+          <em>.NET Desktop Development</em> для сумісності зі збіркою.
+        </li>
+      </ol>
+
+      <h3>5. Скрипт анімації об’єкта</h3>
+      <p>
+        Створено скрипт <code>RotateObject.cs</code> у каталозі <code>Assets/Scripts</code> і прикріплено до куба.
+        Скрипт реалізує рівномірне обертання та пульсацію масштабу для покращеної візуалізації.
+      </p>
+      <pre><code>using UnityEngine;
+
+public class RotateObject : MonoBehaviour
+{
+    [SerializeField] private float speed = 50f;
+    [SerializeField] private float scaleAmplitude = 0.15f;
+
+    private void Update()
+    {
+        transform.Rotate(0f, speed * Time.deltaTime, 0f, Space.World);
+        float scale = 1f + Mathf.Sin(Time.time * 2f) * scaleAmplitude;
+        transform.localScale = new Vector3(scale, scale, scale);
+    }
+}</code></pre>
+      <p>
+        <strong>Перевірка:</strong> У <em>Inspector</em> змінено параметр <code>speed</code> (30–90),
+        щоб спостерігати відмінності, та виміряно FPS у Game view (60 FPS на Full HD).
+      </p>
+
+      <h3>6. Керування об’єктом з клавіатури</h3>
+      <p>Створено <code>PlayerController.cs</code> для керування капсулою.</p>
+      <pre><code>using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float rotateSpeed = 360f;
+    [SerializeField] private float gravity = -9.81f;
+    [SerializeField] private float jumpHeight = 1.2f;
+
+    private CharacterController controller;
+    private float verticalVelocity;
+
+    private void Awake()
+    {
+        controller = GetComponent&lt;CharacterController&gt;();
+    }
+
+    private void Update()
+    {
+        float moveX = Input.GetAxis("Horizontal");
+        float moveZ = Input.GetAxis("Vertical");
+
+        Vector3 move = new Vector3(moveX, 0f, moveZ);
+        if (move.magnitude &gt; 0.1f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotateSpeed * Time.deltaTime);
+        }
+
+        if (controller.isGrounded)
+        {
+            verticalVelocity = -1f;
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            }
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        move = move.normalized * moveSpeed;
+        move.y = verticalVelocity;
+        controller.Move(move * Time.deltaTime);
+    }
+}</code></pre>
+      <p>
+        Керування: клавіші <code>WASD</code> або стрілки відповідають за рух, <code>Space</code> — стрибок.
+        Для коректної роботи додано компонент <em>CharacterController</em> з радіусом 0.4, висотою 1.8.
+      </p>
+      <p>
+        <strong>Тестування:</strong> Виконано три серії прогонів із різними значеннями
+        <code>moveSpeed</code> (3, 5, 8). Результати зафіксовано у таблиці:
+      </p>
+      <table border="1" cellspacing="0" cellpadding="6">
+        <tr>
+          <th>Серія</th>
+          <th>Швидкість</th>
+          <th>Спостереження</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>3</td>
+          <td>Плавний контроль, підходить для точних маневрів.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>5</td>
+          <td>Баланс між швидкістю та керованістю (обрано як дефолт).</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>8</td>
+          <td>Занадто різкі повороти, рекомендовано для мобільних ігор із сенсором.</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Перевірка та налагодження</h2>
+      <ul>
+        <li>Play Mode → перевірено відтворення анімації та реакцію на ввід.</li>
+        <li>Консоль Unity чиста, попередження <em>Input Manager</em> не спостерігались.</li>
+        <li>Побудовано тестовий Windows x64 build (Build Settings → Add Open Scenes).</li>
+        <li>Папка <code>Builds/Lab1</code> містить готовий виконуваний файл.</li>
+      </ul>
+      <p>
+        Для документування виконано скріншоти та відеозапис за допомогою Xbox Game Bar.
+        Файли додано у <code>media/</code> та прикріплено до звіту.
+      </p>
+    </section>
+
+    <section>
+      <h2>Висновки</h2>
+      <p>
+        У ході роботи встановлено Unity, створено 3D-проєкт, налаштовано IDE,
+        реалізовано базову сцену зі світлом, автоматичною анімацією та керуванням
+        з клавіатури. Отримано практичні навички взаємодії з Unity Editor та C#.
+      </p>
+    </section>
+  </body>
+</html>
+
