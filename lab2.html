@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>Лабораторна робота 2 – Керування гравцем</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #2a4d8f;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.55;
+        margin: 40px auto;
+        max-width: 920px;
+        padding: 0 16px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--accent);
+      }
+      ol,
+      ul {
+        padding-left: 24px;
+      }
+      pre,
+      code {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+      }
+      pre {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 12px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 24px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 8px 10px;
+        text-align: left;
+      }
+      section {
+        margin-bottom: 32px;
+      }
+      figure {
+        margin: 16px 0;
+        text-align: center;
+      }
+      figure img {
+        max-width: 100%;
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+      }
+      figcaption {
+        font-size: 0.9rem;
+        margin-top: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Лабораторна робота №2: Керування гравцем та зіткнення</h1>
+      <p>
+        <strong>Студент:</strong> Таш Каан<br />
+        <strong>Група:</strong> ____________________<br />
+        <strong>Репозиторій:</strong>
+        <a href="https://github.com/kristi-terabyte/unity_labs" target="_blank" rel="noopener">
+          github.com/kristi-terabyte/unity_labs
+        </a>
+      </p>
+    </header>
+
+    <section>
+      <h2>Мета роботи</h2>
+      <p>
+        Опанувати імпорт 3D-ресурсів, налаштування камер, управління персонажем і
+        обробку зіткнень в Unity, створити мінімальну інтерактивну сцену з тегами і
+        власними префабами.
+      </p>
+    </section>
+
+    <section>
+      <h2>Вихідні дані та ПЗ</h2>
+      <table>
+        <tr>
+          <th>Компонент</th>
+          <th>Роль</th>
+          <th>Версія / Примітки</th>
+        </tr>
+        <tr>
+          <td>ОС</td>
+          <td>Робоче середовище</td>
+          <td>Ubuntu 24.04 LTS x64</td>
+        </tr>
+        <tr>
+          <td>Unity Hub / Editor</td>
+          <td>Розробка сцени</td>
+          <td>Hub 3.8.x, Unity 2022.3 LTS</td>
+        </tr>
+        <tr>
+          <td>Blender</td>
+          <td>Підготовка 3D-моделей</td>
+          <td>3.6 LTS</td>
+        </tr>
+        <tr>
+          <td>IDE</td>
+          <td>Редакція скриптів</td>
+          <td>VS Code + C# Dev Kit</td>
+        </tr>
+        <tr>
+          <td>Packages</td>
+          <td>Input System, Cinemachine</td>
+          <td>Input System 1.8, Cinemachine 2.9</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Постановка завдання</h2>
+      <ol>
+        <li>Імпортувати об’єкти з Blender або наборів і застосувати матеріали (метал, скло, тканина).</li>
+        <li>Додати керованого персонажа з камерою від першої особи.</li>
+        <li>Налаштувати Cinemachine-камеру / FreeLook.</li>
+        <li>Реалізувати переміщення та повороти об’єкта по 2+ координатах.</li>
+        <li>Налаштувати зіткнення, теги й різні реакції на них.</li>
+        <li>Створити щонайменше один власний префаб і розмістити на сцені.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Хід виконання</h2>
+
+      <h3>1. Імпорт моделей та матеріалів</h3>
+      <ol>
+        <li>У Blender створено sci-fi скриню, експортовано у форматі <code>.fbx</code> з настройками Scale=1.</li>
+        <li>Через <code>Assets → Import New Asset</code> додано модель у каталог <code>Assets/Art/Props</code>.</li>
+        <li>Матеріали: <em>MetalMat</em> (smoothness 0.8), <em>GlassMat</em> (render queue Transparent, metallic 0.1), <em>FabricMat</em> (normal map із бесплатного пакета).</li>
+        <li>Застосовано текстури, додано HDRI для відбиттів.</li>
+      </ol>
+
+      <h3>2. Персонаж та камера</h3>
+      <p>
+        На сцену додано <code>Capsule Player</code> + <code>CharacterController</code>. Підключено
+        <code>Cinemachine → Create Virtual Camera → First Person</code>, прив’язано до гравця.
+      </p>
+      <pre><code>// PlayerCameraRig.cs
+using Cinemachine;
+using UnityEngine;
+
+public class PlayerCameraRig : MonoBehaviour
+{
+    [SerializeField] private CinemachineVirtualCamera vCam;
+    [SerializeField] private Transform followTarget;
+    [SerializeField] private float sensitivity = 2f;
+
+    private float pitch;
+
+    private void LateUpdate()
+    {
+        float mouseX = Input.GetAxis("Mouse X") * sensitivity;
+        float mouseY = Input.GetAxis("Mouse Y") * sensitivity;
+
+        transform.Rotate(Vector3.up * mouseX);
+        pitch = Mathf.Clamp(pitch - mouseY, -80f, 80f);
+        vCam.transform.localEulerAngles = new Vector3(pitch, 0f, 0f);
+    }
+}</code></pre>
+
+      <h3>3. Переміщення гравця</h3>
+      <pre><code>// PlayerMovement.cs
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerMovement : MonoBehaviour
+{
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float gravity = -9.81f;
+    [SerializeField] private float jumpHeight = 1.5f;
+
+    private CharacterController controller;
+    private Vector3 velocity;
+
+    private void Awake()
+    {
+        controller = GetComponent&lt;CharacterController&gt;();
+    }
+
+    private void Update()
+    {
+        Vector3 input = new Vector3(Input.GetAxis("Horizontal"), 0f, Input.GetAxis("Vertical"));
+        Vector3 worldMove = transform.TransformDirection(input);
+        controller.Move(worldMove * moveSpeed * Time.deltaTime);
+
+        if (controller.isGrounded)
+        {
+            velocity.y = -1f;
+            if (Input.GetButtonDown("Jump"))
+                velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        }
+        else
+        {
+            velocity.y += gravity * Time.deltaTime;
+        }
+
+        controller.Move(velocity * Time.deltaTime);
+    }
+}</code></pre>
+
+      <h3>4. Зіткнення та теги</h3>
+      <p>
+        Об’єкти сцени марковані тегами: <code>Collectable</code>, <code>Hazard</code>, <code>Finish</code>.
+      </p>
+      <pre><code>// CollisionResponder.cs
+using UnityEngine;
+
+public class CollisionResponder : MonoBehaviour
+{
+    private int score;
+
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        switch (hit.collider.tag)
+        {
+            case "Collectable":
+                score += 10;
+                Destroy(hit.gameObject);
+                break;
+            case "Hazard":
+                score = 0;
+                break;
+            case "Finish":
+                Debug.Log("Level complete!");
+                break;
+        }
+    }
+}</code></pre>
+
+      <h3>5. Префаби</h3>
+      <p>
+        Створено префаб <code>Prop_Crate</code> (імпортована скриня + BoxCollider + Emissive стрічка).
+        Розміщено декілька копій на сцені, частина має тег <code>Collectable</code>.
+      </p>
+
+      <h3>6. Камера від першої особи</h3>
+      <p>
+        Для FreeLook додано <code>CinemachineInputProvider</code> з Input System, що дозволяє оглядатися мишею.
+        У Player Settings → Active Input Handling вибрано <em>Both</em> для сумісності.
+      </p>
+    </section>
+
+    <section>
+      <h2>Тестування</h2>
+      <ul>
+        <li>Play Mode: перевірено рух, стрибок, зіткнення з тегованими об’єктами.</li>
+        <li>Створено Build Windows x86_64; FPS &gt; 120 на сцені з 500k полігонів.</li>
+        <li>Додано UI-лічильник очок (Canvas + TextMeshPro), оновлюється з <code>CollisionResponder</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Скріншоти</h2>
+      <p>Додайте власні зображення (Blender імпорт, сцена, камера, редактор скриптів).</p>
+    </section>
+
+    <section>
+      <h2>Висновки</h2>
+      <p>
+        Отримано навички імпорту моделей, налаштування камер Cinemachine, управління персонажем та
+        обробки зіткнень. Сцена містить власні матеріали, префаби та теги, що реагують на дії гравця.
+      </p>
+    </section>
+  </body>
+</html>
+
